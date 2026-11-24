@@ -1,0 +1,52 @@
+# Central configuration: every analysis assumption lives here, never in code.
+# Values marked TODO are placeholders to be finalized in the issue noted.
+
+# --- Sample period --------------------------------------------------------
+dates:
+  start: "2019-01-01"      # TODO(#2): earliest date needed for the 5y window
+  end: "2025-12-31"        # TODO(#2): last date of the sample (inclusive)
+
+# --- Data storage ---------------------------------------------------------
+data:
+  cache_dir: "data"        # git-ignored; recreated by scripts/run_pipeline.py
+
+# --- Stocks ---------------------------------------------------------------
+# Current DAX 40 constituents applied backwards -> survivorship bias (see README).
+# Prices: dividend-adjusted (total return), consistent with ^GDAXI being a
+# performance index.
+stocks:
+  price_type: "adjusted"   # adjusted close incl. dividends and splits
+  tickers:                 # TODO(#2): full DAX 40 list (Yahoo Finance symbols)
+    - "SAP.DE"
+    - "SIE.DE"
+
+# --- Market proxies -------------------------------------------------------
+market:
+  primary: "^GDAXI"        # DAX performance (total return) index
+  broad: "TODO"            # TODO(#1): broad European index, decided in check_sources.py
+
+# --- Risk-free rate -------------------------------------------------------
+risk_free:
+  source: "TODO"           # TODO(#1): ECB Data Portal or Bundesbank
+  series_id: "TODO"        # TODO(#1): 10-year German Bund yield series
+  unit: "percent_per_annum"
+  # Conversion to return frequency (documented in README), e.g.
+  # r_period = (1 + r_annual) ** (1 / periods_per_year) - 1
+
+# --- Equity risk premium --------------------------------------------------
+mrp:
+  value: null              # TODO(#5): e.g. Damodaran implied ERP for Germany
+  source: "TODO"           # TODO(#5): source name, URL and retrieval date
+
+# --- Beta estimation specifications --------------------------------------
+estimation:
+  frequencies: ["daily", "weekly", "monthly"]
+  weekly_anchor: "W-FRI"   # weekly returns from Friday closes
+  windows_years: [2, 5]
+  periods_per_year:
+    daily: 252
+    weekly: 52
+    monthly: 12
+  blume:                   # adjusted beta = w_raw * raw_beta + w_prior * 1.0
+    w_raw: 0.67
+    w_prior: 0.33
