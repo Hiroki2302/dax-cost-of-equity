@@ -23,13 +23,28 @@ stocks:
 # --- Market proxies -------------------------------------------------------
 market:
   primary: "^GDAXI"        # DAX performance (total return) index
-  broad: "TODO"            # TODO(#1): broad European index, decided in check_sources.py
+  # Broad European proxy: iShares STOXX Europe 600 UCITS ETF (DE), Xetra.
+  # Adjusted close reinvests distributions -> approx. total return, consistent
+  # with ^GDAXI. Yahoo's ^STOXX is a price index and the total-return ^SXXR is
+  # not available. Caveat: 0.20% TER and tracking error vs. the index.
+  broad: "EXSA.DE"
 
 # --- Risk-free rate -------------------------------------------------------
+# Bundesbank: yields on listed Federal securities, Svensson term structure,
+# constant residual maturity 10.0 years, daily. Missing days coded as ".".
 risk_free:
-  source: "TODO"           # TODO(#1): ECB Data Portal or Bundesbank
-  series_id: "TODO"        # TODO(#1): 10-year German Bund yield series
+  source: "Deutsche Bundesbank"
+  dataset: "BBSIS"
+  series_id: "D.I.ZST.ZI.EUR.S1311.B.A604.R10XX.R.A.A._Z._Z.A"
+  url: "https://api.statistiken.bundesbank.de/rest/data/BBSIS/"
   unit: "percent_per_annum"
+  # Fallback (monthly only): ECB Data Portal, Germany long-term interest rate
+  # for convergence purposes, 10y.
+  fallback:
+    source: "ECB Data Portal"
+    dataset: "IRS"
+    series_id: "M.DE.L.L40.CI.0000.EUR.N.Z"
+    url: "https://data-api.ecb.europa.eu/service/data/IRS/"
   # Conversion to return frequency (documented in README), e.g.
   # r_period = (1 + r_annual) ** (1 / periods_per_year) - 1
 
