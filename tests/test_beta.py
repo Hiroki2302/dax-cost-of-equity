@@ -20,7 +20,7 @@ def test_estimate_beta_hand_example():
     assert result["n_obs"] == 4
 
 
-# test the beta estimation function from the coe.beta module 
+# test the beta estimation function from the coe.beta module
 # using a hand example with NaN values and extra dates
 def test_estimate_beta_aligns_dates_and_drops_nan():
     # Exact line y = 0.001 + 2x on the 3 usable dates.
