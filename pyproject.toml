@@ -1,0 +1,43 @@
+[project]
+name = "dax-cost-of-equity"
+version = "0.1.0"
+description = "How much do DAX firms' betas and costs of equity depend on estimation choices?"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "pyyaml",
+    "requests",
+    "statsmodels",
+    "yfinance",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+# Use the signed python.org interpreter: Windows Smart App Control blocks the
+# venv launcher built from uv's own (unsigned) managed Python builds.
+python-preference = "only-system"
+
+[tool.uv.build-backend]
+module-name = "coe"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
