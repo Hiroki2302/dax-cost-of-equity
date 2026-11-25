@@ -5,6 +5,7 @@ from coe.beta import estimate_beta
 
 DATES = pd.to_datetime(["2024-01-05", "2024-01-12", "2024-01-19", "2024-01-26"])
 
+
 # test the beta estimation function from the coe.beta module using the hand example
 def test_estimate_beta_hand_example():
     # x - mean = [-1.5, -0.5, 0.5, 1.5]%, y - mean = [-0.5, -1.5, 1.5, 0.5]%
@@ -18,7 +19,9 @@ def test_estimate_beta_hand_example():
     assert result["r_squared"] == pytest.approx(0.36)
     assert result["n_obs"] == 4
 
-# test the beta estimation function from the coe.beta module using a hand example with NaN values and extra dates
+
+# test the beta estimation function from the coe.beta module 
+# using a hand example with NaN values and extra dates
 def test_estimate_beta_aligns_dates_and_drops_nan():
     # Exact line y = 0.001 + 2x on the 3 usable dates.
     market = pd.Series([0.01, -0.02, 0.03, 0.05], index=DATES)
