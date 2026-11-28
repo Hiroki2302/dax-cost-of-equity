@@ -135,6 +135,12 @@ def main() -> int:
             one_year_ago[:7],
             "\n4) 10y German government bond yield, monthly (ECB IRS, fallback)",
         ),
+        "ESTR daily (ECB)": check_rate(
+            fetch_ecb,
+            config["risk_free_short"],
+            one_year_ago,
+            "\n5) Euro short-term rate (ESTR), daily (ECB)",
+        ),
     }
 
     print("\nSummary")

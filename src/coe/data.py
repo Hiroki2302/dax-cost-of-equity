@@ -173,3 +173,39 @@ def check_coverage(table: pd.DataFrame, start: str, end: str, max_gap_days: int 
             f"  WARNING: cache covers {first.date()} to {last.date()}, "
             f"config asks for {start} to {end}; rerun with --refresh"
         )
+
+
+# it downloads or loads all raw input data defined in config.yaml
+def load_raw_data(config: dict, refresh: bool = False) -> dict[str, pd.DataFrame]:
+    """Download (or load from cache) every raw input defined in config.yaml.
+
+    Raw tables are stored as received, each on its own calendar; cleaning and
+    alignment happen in a later step.
+
+    Args:
+        config: Parsed config.yaml.
+        refresh: If True, download again even if a cache file exists.
+
+    Returns:
+        Dict with keys "stocks", "market" (adjusted closes, one column per
+        ticker), "bund10y" and "estr" (one column, percent per annum).
+    """
+    raw_dir = ROOT / config["data"]["raw_dir"]
+    start, end = config["dates"]["start"], config["dates"]["end"]
+    stocks = list(config["stocks"]["tickers"])
+    markets = [config["market"]["primary"], config["market"]["broad"]]
+    bund, estr = config["risk_free"], config["risk_free_short"]
+
+    sources = {
+        "stocks": lambda: download_prices(stocks, start, end),
+        "market": lambda: download_prices(markets, start, end),
+        "bund10y": lambda: fetch_bundesbank(bund["url"], bund["series_id"], start).to_frame(
+            "bund10y"
+        ),
+        "estr": lambda: fetch_ecb(estr["url"], estr["series_id"], start).to_frame("estr"),
+    }
+    raw = {}
+    for name, fetch in sources.items():
+        raw[name] = load_or_fetch(raw_dir / f"{name}.csv", fetch, refresh)
+        check_coverage(raw[name], start, end)
+    return raw

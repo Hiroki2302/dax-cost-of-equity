@@ -76,7 +76,16 @@ market:
   # not available. Caveat: 0.20% TER and tracking error vs. the index.
   broad: "EXSA.DE"
 
-# --- Risk-free rate -------------------------------------------------------
+# --- Risk-free rates -------------------------------------------------------
+# Two rates with two purposes:
+#   risk_free        10y Bund  -> rf in the CAPM cost of equity (#5); matches the
+#                    long horizon of equity cash flows and Damodaran's ERP.
+#   risk_free_short  ESTR      -> excess returns in beta estimation (#4); the
+#                    riskless rate for holding over one return period.
+# Missing values: forward-filled for at most `ffill_limit_days` business days;
+# longer gaps stay NaN and are reported in the data quality summary.
+ffill_limit_days: 5
+
 # Bundesbank: yields on listed Federal securities, Svensson term structure,
 # constant residual maturity 10.0 years, daily. Missing days coded as ".".
 risk_free:
@@ -92,8 +101,24 @@ risk_free:
     dataset: "IRS"
     series_id: "M.DE.L.L40.CI.0000.EUR.N.Z"
     url: "https://data-api.ecb.europa.eu/service/data/IRS/"
-  # Conversion to return frequency (documented in README), e.g.
-  # r_period = (1 + r_annual) ** (1 / periods_per_year) - 1
+  # Used as an annual rate in the CAPM (#5); no per-period conversion needed.
+
+# ECB: euro short-term rate (ESTR), volume-weighted trimmed mean, daily
+# (TARGET2 business days), available from 2019-10-01.
+risk_free_short:
+  source: "ECB Data Portal"
+  dataset: "EST"
+  series_id: "B.EU000A2X2A25.WT"
+  url: "https://data-api.ecb.europa.eu/service/data/EST/"
+  unit: "percent_per_annum"
+  day_count: "ACT/360"     # money-market convention: simple interest per calendar day
+  # Conversion to a return period (implemented in #4), rolled overnight deposit:
+  #   r_period = prod_d (1 + ESTR_{d-1} / 100 * days_d / 360) - 1
+  # over the trading days d in the period, where days_d = calendar days since
+  # the previous trading day (3 over a weekend) and ESTR_{d-1} is the rate dated
+  # the previous trading day. For daily returns this is one factor.
+  # No look-ahead: the rate dated d-1 is published on the morning of d
+  # (T+1, 08:00 CET), before that day's close.
 
 # --- Equity risk premium --------------------------------------------------
 mrp:
