@@ -1,11 +1,13 @@
 """Data access: configuration, downloads from open sources, local cache."""
 
 import io
+from collections.abc import Callable
 from pathlib import Path
 
 import pandas as pd
 import requests
 import yaml
+import yfinance as yf
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -53,6 +55,7 @@ def fetch_bundesbank(base_url: str, series_id: str, start: str) -> pd.Series:
     text = response.content.decode("utf-8-sig")
     return parse_bundesbank_csv(text, series_id)
 
+
 # it parses an ECB Data Portal "csvdata" response into a float Series
 def parse_ecb_csv(text: str, name: str) -> pd.Series:
     """Parse an ECB Data Portal "csvdata" response into a float Series.
@@ -82,3 +85,91 @@ def fetch_ecb(base_url: str, series_id: str, start: str) -> pd.Series:
     response = requests.get(url, params=params, timeout=30)
     response.raise_for_status()
     return parse_ecb_csv(response.text, series_id)
+
+
+# it drops the last row if its date is today or later
+def drop_incomplete_last_row(
+    prices: pd.DataFrame, today: pd.Timestamp | None = None
+) -> pd.DataFrame:
+    """Drop rows dated today or later, which yfinance may fill with intraday prices.
+
+    Args:
+        prices: Prices indexed by date (tz-naive).
+        today: Reference date; defaults to today's date in Frankfurt.
+
+    Returns:
+        A new DataFrame containing only rows dated strictly before `today`.
+    """
+    if today is None:
+        today = pd.Timestamp.now(tz="Europe/Berlin").normalize().tz_localize(None)
+    return prices.loc[prices.index < today].copy()
+
+
+# it downloads close prices
+def download_prices(tickers: list[str], start: str, end: str) -> pd.DataFrame:
+    """Download dividend- and split-adjusted daily closes from Yahoo Finance.
+
+    Args:
+        tickers: Yahoo Finance symbols.
+        start: First date (inclusive), "YYYY-MM-DD".
+        end: Last date (inclusive), "YYYY-MM-DD". yfinance treats `end` as
+            exclusive, so one day is added before the request.
+
+    Returns:
+        DataFrame indexed by date ("date"), one column per ticker in the
+        given order. Days without a price are NaN (not filled).
+
+    Raises:
+        ValueError: If any ticker returns no prices at all.
+    """
+    end_exclusive = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    raw = yf.download(tickers, start=start, end=end_exclusive, auto_adjust=True, progress=False)
+    close = raw["Close"].reindex(columns=tickers)
+    failed = [t for t in tickers if close[t].isna().all()]
+    if failed:
+        raise ValueError(f"No prices returned for: {', '.join(failed)}")
+    close.index = pd.to_datetime(close.index).tz_localize(None)  # tokenize to naive datetime
+    close.index.name = "date"  # originally it is Date but for consistency, date
+    close.columns.name = None
+    return drop_incomplete_last_row(close)
+
+
+# it prepares a DataFrame: if cached, it loads from disk; otherwise fetches
+def load_or_fetch(
+    path: Path, fetch: Callable[[], pd.DataFrame], refresh: bool = False
+) -> pd.DataFrame:
+    """Return a cached table from `path`, or call `fetch` and cache its result.
+
+    Args:
+        path: CSV file of the cache (date index in the first column).
+        fetch: Function without arguments that downloads the table.
+        refresh: If True, ignore an existing cache and download again.
+
+    Returns:
+        The table as read back from the CSV, so a fresh download and a cache
+        hit give identical objects.
+    """
+    if refresh or not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)  # make a directory if it does not exist
+        fetch().to_csv(path)  # execute the fetch and save as a CSV
+        print(f"  downloaded -> {path}")
+    else:
+        print(f"  cache hit  -> {path}")
+    return pd.read_csv(path, index_col="date", parse_dates=["date"])
+
+
+# it checks if a cached table covers the configured sample period, and warns if not
+def check_coverage(table: pd.DataFrame, start: str, end: str, max_gap_days: int = 7) -> None:
+    """Warn if a cached table does not span the configured sample period.
+
+    A stale cache (e.g. after changing the dates in config.yaml) would
+    otherwise be reused silently. Gaps of a few days at either end are
+    normal (weekends, holidays, publication lags).
+    """
+    first, last = table.index.min(), table.index.max()
+    gap = pd.Timedelta(days=max_gap_days)
+    if first - pd.Timestamp(start) > gap or pd.Timestamp(end) - last > gap:
+        print(
+            f"  WARNING: cache covers {first.date()} to {last.date()}, "
+            f"config asks for {start} to {end}; rerun with --refresh"
+        )

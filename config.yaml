@@ -2,13 +2,18 @@
 # Values marked TODO are placeholders to be finalized in the issue noted.
 
 # --- Sample period --------------------------------------------------------
+# Fixed end date for reproducibility. The 5y window ending 2026-10-30 starts
+# 2021-10-30; starting in 2020 leaves room for the first monthly return.
+# EUR short-term rate (ESTR) starts 2019-10-01, so data before 2020 is not needed.
 dates:
-  start: "2019-01-01"      # TODO(#2): earliest date needed for the 5y window
-  end: "2025-12-31"        # TODO(#2): last date of the sample (inclusive)
+  start: "2020-01-01"      # first date downloaded (inclusive)
+  end: "2026-10-30"        # last trading day of October 2026 (inclusive)
 
 # --- Data storage ---------------------------------------------------------
 data:
   cache_dir: "data"        # git-ignored; recreated by scripts/run_pipeline.py
+  raw_dir: "data/raw"      # downloads as received; reused if present
+  processed_dir: "data/processed"  # cleaned, aligned tables
 
 # --- Stocks ---------------------------------------------------------------
 # Current DAX 40 constituents applied backwards -> survivorship bias (see README).
@@ -16,9 +21,51 @@ data:
 # performance index.
 stocks:
   price_type: "adjusted"   # adjusted close incl. dividends and splits
-  tickers:                 # TODO(#2): full DAX 40 list (Yahoo Finance symbols)
-    - "SAP.DE"
-    - "SIE.DE"
+  # DAX 40 constituents (Yahoo Finance symbol: name). Source: Wikipedia "DAX"
+  # components table as of 2025-09-22; STOXX reviews of Dec 2025, Mar 2026 and
+  # Sep 2026 made no DAX changes. TODO: confirm the Jun 2026 review.
+  # Airbus uses the Xetra listing (AIR.DE) to keep EUR and the Xetra calendar.
+  tickers:
+    "ADS.DE": "Adidas"
+    "AIR.DE": "Airbus"
+    "ALV.DE": "Allianz"
+    "BAS.DE": "BASF"
+    "BAYN.DE": "Bayer"
+    "BEI.DE": "Beiersdorf"
+    "BMW.DE": "BMW"
+    "BNR.DE": "Brenntag"
+    "CBK.DE": "Commerzbank"
+    "CON.DE": "Continental"
+    "DTG.DE": "Daimler Truck"
+    "DBK.DE": "Deutsche Bank"
+    "DB1.DE": "Deutsche Boerse"
+    "DHL.DE": "DHL Group"
+    "DTE.DE": "Deutsche Telekom"
+    "EOAN.DE": "E.ON"
+    "FRE.DE": "Fresenius"
+    "FME.DE": "Fresenius Medical Care"
+    "G1A.DE": "GEA Group"
+    "HNR1.DE": "Hannover Re"
+    "HEI.DE": "Heidelberg Materials"
+    "HEN3.DE": "Henkel (pref.)"
+    "IFX.DE": "Infineon"
+    "MBG.DE": "Mercedes-Benz Group"
+    "MRK.DE": "Merck KGaA"
+    "MTX.DE": "MTU Aero Engines"
+    "MUV2.DE": "Munich Re"
+    "PAH3.DE": "Porsche SE (pref.)"
+    "QIA.DE": "Qiagen"
+    "RHM.DE": "Rheinmetall"
+    "RWE.DE": "RWE"
+    "SAP.DE": "SAP"
+    "G24.DE": "Scout24"
+    "SIE.DE": "Siemens"
+    "ENR.DE": "Siemens Energy"
+    "SHL.DE": "Siemens Healthineers"
+    "SY1.DE": "Symrise"
+    "VOW3.DE": "Volkswagen (pref.)"
+    "VNA.DE": "Vonovia"
+    "ZAL.DE": "Zalando"
 
 # --- Market proxies -------------------------------------------------------
 market:
