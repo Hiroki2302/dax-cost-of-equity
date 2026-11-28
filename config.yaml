@@ -21,9 +21,13 @@ data:
 # performance index.
 stocks:
   price_type: "adjusted"   # adjusted close incl. dividends and splits
-  # DAX 40 constituents (Yahoo Finance symbol: name). Source: Wikipedia "DAX"
-  # components table as of 2025-09-22; STOXX reviews of Dec 2025, Mar 2026 and
-  # Sep 2026 made no DAX changes. TODO: confirm the Jun 2026 review.
+  # DAX 40 constituents as of 2026-10-30 (Yahoo Finance symbol: name).
+  # Base: Wikipedia "DAX" components table as of 2025-09-22, updated with the
+  # STOXX / Deutsche Boerse review announcements:
+  #   Dec 2025, Mar 2026: no DAX changes
+  #   Jun 2026 (effective 2026-06-22): HOCHTIEF (HOT.DE) added, Porsche SE (PAH3.DE) removed
+  #   Sep 2026 (effective 2026-09-21): no DAX changes
+  # Porsche AG (P911.DE) left the DAX before 2025-09-22 and is not included.
   # Airbus uses the Xetra listing (AIR.DE) to keep EUR and the Xetra calendar.
   tickers:
     "ADS.DE": "Adidas"
@@ -46,6 +50,7 @@ stocks:
     "FME.DE": "Fresenius Medical Care"
     "G1A.DE": "GEA Group"
     "HNR1.DE": "Hannover Re"
+    "HOT.DE": "HOCHTIEF"
     "HEI.DE": "Heidelberg Materials"
     "HEN3.DE": "Henkel (pref.)"
     "IFX.DE": "Infineon"
@@ -53,7 +58,6 @@ stocks:
     "MRK.DE": "Merck KGaA"
     "MTX.DE": "MTU Aero Engines"
     "MUV2.DE": "Munich Re"
-    "PAH3.DE": "Porsche SE (pref.)"
     "QIA.DE": "Qiagen"
     "RHM.DE": "Rheinmetall"
     "RWE.DE": "RWE"
