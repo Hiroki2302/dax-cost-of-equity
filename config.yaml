@@ -2,13 +2,18 @@
 # Values marked TODO are placeholders to be finalized in the issue noted.
 
 # --- Sample period --------------------------------------------------------
+# Fixed end date for reproducibility. The 5y window ending 2026-10-30 starts
+# 2021-10-30; starting in 2020 leaves room for the first monthly return.
+# EUR short-term rate (ESTR) starts 2019-10-01, so data before 2020 is not needed.
 dates:
-  start: "2019-01-01"      # TODO(#2): earliest date needed for the 5y window
-  end: "2025-12-31"        # TODO(#2): last date of the sample (inclusive)
+  start: "2020-01-01"      # first date downloaded (inclusive)
+  end: "2026-10-30"        # last trading day of October 2026 (inclusive)
 
 # --- Data storage ---------------------------------------------------------
 data:
   cache_dir: "data"        # git-ignored; recreated by scripts/run_pipeline.py
+  raw_dir: "data/raw"      # downloads as received; reused if present
+  processed_dir: "data/processed"  # cleaned, aligned tables
 
 # --- Stocks ---------------------------------------------------------------
 # Current DAX 40 constituents applied backwards -> survivorship bias (see README).
@@ -16,9 +21,55 @@ data:
 # performance index.
 stocks:
   price_type: "adjusted"   # adjusted close incl. dividends and splits
-  tickers:                 # TODO(#2): full DAX 40 list (Yahoo Finance symbols)
-    - "SAP.DE"
-    - "SIE.DE"
+  # DAX 40 constituents as of 2026-10-30 (Yahoo Finance symbol: name).
+  # Base: Wikipedia "DAX" components table as of 2025-09-22, updated with the
+  # STOXX / Deutsche Boerse review announcements:
+  #   Dec 2025, Mar 2026: no DAX changes
+  #   Jun 2026 (effective 2026-06-22): HOCHTIEF (HOT.DE) added, Porsche SE (PAH3.DE) removed
+  #   Sep 2026 (effective 2026-09-21): no DAX changes
+  # Porsche AG (P911.DE) left the DAX before 2025-09-22 and is not included.
+  # Airbus uses the Xetra listing (AIR.DE) to keep EUR and the Xetra calendar.
+  tickers:
+    "ADS.DE": "Adidas"
+    "AIR.DE": "Airbus"
+    "ALV.DE": "Allianz"
+    "BAS.DE": "BASF"
+    "BAYN.DE": "Bayer"
+    "BEI.DE": "Beiersdorf"
+    "BMW.DE": "BMW"
+    "BNR.DE": "Brenntag"
+    "CBK.DE": "Commerzbank"
+    "CON.DE": "Continental"
+    "DTG.DE": "Daimler Truck"
+    "DBK.DE": "Deutsche Bank"
+    "DB1.DE": "Deutsche Boerse"
+    "DHL.DE": "DHL Group"
+    "DTE.DE": "Deutsche Telekom"
+    "EOAN.DE": "E.ON"
+    "FRE.DE": "Fresenius"
+    "FME.DE": "Fresenius Medical Care"
+    "G1A.DE": "GEA Group"
+    "HNR1.DE": "Hannover Re"
+    "HOT.DE": "HOCHTIEF"
+    "HEI.DE": "Heidelberg Materials"
+    "HEN3.DE": "Henkel (pref.)"
+    "IFX.DE": "Infineon"
+    "MBG.DE": "Mercedes-Benz Group"
+    "MRK.DE": "Merck KGaA"
+    "MTX.DE": "MTU Aero Engines"
+    "MUV2.DE": "Munich Re"
+    "QIA.DE": "Qiagen"
+    "RHM.DE": "Rheinmetall"
+    "RWE.DE": "RWE"
+    "SAP.DE": "SAP"
+    "G24.DE": "Scout24"
+    "SIE.DE": "Siemens"
+    "ENR.DE": "Siemens Energy"
+    "SHL.DE": "Siemens Healthineers"
+    "SY1.DE": "Symrise"
+    "VOW3.DE": "Volkswagen (pref.)"
+    "VNA.DE": "Vonovia"
+    "ZAL.DE": "Zalando"
 
 # --- Market proxies -------------------------------------------------------
 market:
@@ -29,7 +80,16 @@ market:
   # not available. Caveat: 0.20% TER and tracking error vs. the index.
   broad: "EXSA.DE"
 
-# --- Risk-free rate -------------------------------------------------------
+# --- Risk-free rates -------------------------------------------------------
+# Two rates with two purposes:
+#   risk_free        10y Bund  -> rf in the CAPM cost of equity (#5); matches the
+#                    long horizon of equity cash flows and Damodaran's ERP.
+#   risk_free_short  ESTR      -> excess returns in beta estimation (#4); the
+#                    riskless rate for holding over one return period.
+# Missing values: forward-filled for at most `ffill_limit_days` business days;
+# longer gaps stay NaN and are reported in the data quality summary.
+ffill_limit_days: 5
+
 # Bundesbank: yields on listed Federal securities, Svensson term structure,
 # constant residual maturity 10.0 years, daily. Missing days coded as ".".
 risk_free:
@@ -45,8 +105,24 @@ risk_free:
     dataset: "IRS"
     series_id: "M.DE.L.L40.CI.0000.EUR.N.Z"
     url: "https://data-api.ecb.europa.eu/service/data/IRS/"
-  # Conversion to return frequency (documented in README), e.g.
-  # r_period = (1 + r_annual) ** (1 / periods_per_year) - 1
+  # Used as an annual rate in the CAPM (#5); no per-period conversion needed.
+
+# ECB: euro short-term rate (ESTR), volume-weighted trimmed mean, daily
+# (TARGET2 business days), available from 2019-10-01.
+risk_free_short:
+  source: "ECB Data Portal"
+  dataset: "EST"
+  series_id: "B.EU000A2X2A25.WT"
+  url: "https://data-api.ecb.europa.eu/service/data/EST/"
+  unit: "percent_per_annum"
+  day_count: "ACT/360"     # money-market convention: simple interest per calendar day
+  # Conversion to a return period (implemented in #4), rolled overnight deposit:
+  #   r_period = prod_d (1 + ESTR_{d-1} / 100 * days_d / 360) - 1
+  # over the trading days d in the period, where days_d = calendar days since
+  # the previous trading day (3 over a weekend) and ESTR_{d-1} is the rate dated
+  # the previous trading day. For daily returns this is one factor.
+  # No look-ahead: the rate dated d-1 is published on the morning of d
+  # (T+1, 08:00 CET), before that day's close.
 
 # --- Equity risk premium --------------------------------------------------
 mrp:

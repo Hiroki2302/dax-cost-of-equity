@@ -7,29 +7,18 @@ Usage:
     uv run python scripts/check_sources.py
 """
 
-import io
 import sys
-from pathlib import Path
 
 import pandas as pd
-import requests
-import yaml
 import yfinance as yf
 
-ROOT = Path(__file__).resolve().parents[1]
+from coe.data import fetch_bundesbank, fetch_ecb, load_config
 
 # Broad-index candidates compared in Issue #1. The chosen one (EXSA.DE) is in config.yaml
 BROAD_INDEX_CANDIDATES = {
     "^STOXX": "STOXX Europe 600 (price index)",
     "EXSA.DE": "iShares STOXX Europe 600 UCITS ETF (DE), distributing",
 }
-
-
-# load the project configuration from config.yaml
-def load_config(path: Path = ROOT / "config.yaml") -> dict:
-    """Read the project configuration."""
-    with open(path, encoding="utf-8") as f:
-        return yaml.safe_load(f)
 
 
 # download adjusted close price from Yahoo Finance for given ticker and period, the default is 1y
@@ -60,50 +49,6 @@ def summarize(series: pd.Series, label: str) -> bool:
         f"rows={len(series)}, missing={int(series.isna().sum())}"
     )
     return True
-
-
-# it fetches a time series from Bundesbank and returns it as a float time series
-def fetch_bundesbank(base_url: str, series_id: str, start: str) -> pd.Series:
-    """Fetch a Bundesbank time series (CSV) as a float Series indexed by date.
-
-    The CSV starts with metadata rows; data rows are those whose first column
-    parses as a date. Missing values (weekends, holidays) are coded as ".".
-
-    the CSV start with metadata rows 
-    url and params: set the url to reach and the params specify how to fetch the data
-    response will be timedout after 30 sec, and it raises an error if the response is not successful
-    text = : decode the response as a byte string and read it as a CSV, -sig removes the BOM
-    raw = ...: read the CSV file and use only the first two columns, which are date and value
-    io.StringIO(text) converts the string to a file-like object: pandas can read it as CSV
-    raw["date"] : convert the date column to datetime format, and if it fails, NaT
-    drop the rows with NaT
-    return the value column as a float series,
-    and the empty "." will be converted to NaN (errors="coerce")
-    return has a name of the series_id, which is the name of the series in the config.yaml
-    """
-    url = base_url + series_id
-    params = {"startPeriod": start, "format": "csv", "lang": "en"}
-    response = requests.get(url, params=params, timeout=30)
-    response.raise_for_status()
-    text = response.content.decode("utf-8-sig")
-    raw = pd.read_csv(io.StringIO(text), header=None, usecols=[0, 1], names=["date", "value"])
-    raw["date"] = pd.to_datetime(raw["date"], format="%Y-%m-%d", errors="coerce")
-    data = raw.dropna(subset=["date"]).set_index("date")["value"]
-    return pd.to_numeric(data, errors="coerce").rename(series_id)
-
-
-# fetch a time series data from the ECB Data Portal
-def fetch_ecb(base_url: str, series_id: str, start: str) -> pd.Series:
-    """Fetch an ECB Data Portal series as a float Series indexed by period.
-
-    The structure of the function is similar to fetch_bundesbank"""
-    url = base_url + series_id
-    params = {"startPeriod": start, "format": "csvdata"}
-    response = requests.get(url, params=params, timeout=30)
-    response.raise_for_status()
-    df = pd.read_csv(io.StringIO(response.text), usecols=["TIME_PERIOD", "OBS_VALUE"])
-    df["TIME_PERIOD"] = pd.to_datetime(df["TIME_PERIOD"])
-    return df.set_index("TIME_PERIOD")["OBS_VALUE"].rename(series_id)
 
 
 # it checks the prices can be downloaded
@@ -189,6 +134,12 @@ def main() -> int:
             rf["fallback"],
             one_year_ago[:7],
             "\n4) 10y German government bond yield, monthly (ECB IRS, fallback)",
+        ),
+        "ESTR daily (ECB)": check_rate(
+            fetch_ecb,
+            config["risk_free_short"],
+            one_year_ago,
+            "\n5) Euro short-term rate (ESTR), daily (ECB)",
         ),
     }
 
