@@ -20,4 +20,8 @@ def simple_returns(prices: pd.DataFrame) -> pd.DataFrame:
         previous price). Other NaNs are NOT filled: a return is NaN if either
         P_t or P_{t-1} is missing. The input DataFrame must not be modified.
     """
-    raise NotImplementedError
+
+    returns = prices.div(prices.shift(1)) - 1  # compute simple returns
+    returns = returns.iloc[1:]  # drop the first row (no previous price)
+
+    return returns
