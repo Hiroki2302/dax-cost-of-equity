@@ -32,4 +32,26 @@ def estimate_beta(stock_excess: pd.Series, market_excess: pd.Series) -> dict[str
             "r_squared": coefficient of determination
             "n_obs": number of observations actually used (int)
     """
-    raise NotImplementedError
+    
+    aligned = pd.concat(
+        [stock_excess, market_excess], axis=1, join="inner", keys=["stock", "market"]
+    ).dropna()
+
+    n_obs = len(aligned)
+
+    x = aligned["market"]
+    y = aligned["stock"]
+
+    var_x = x.var()
+    cov_xy = x.cov(y)
+
+    beta = cov_xy / var_x
+    alpha = y.mean() - beta * x.mean()
+    r_squared = x.corr(y) ** 2
+
+    return {
+        "alpha": alpha,
+        "beta": beta,
+        "r_squared": r_squared,
+        "n_obs": int(n_obs)
+    }
