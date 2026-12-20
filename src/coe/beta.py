@@ -32,7 +32,7 @@ def estimate_beta(stock_excess: pd.Series, market_excess: pd.Series) -> dict[str
             "r_squared": coefficient of determination
             "n_obs": number of observations actually used (int)
     """
-    
+
     aligned = pd.concat(
         [stock_excess, market_excess], axis=1, join="inner", keys=["stock", "market"]
     ).dropna()
@@ -49,12 +49,7 @@ def estimate_beta(stock_excess: pd.Series, market_excess: pd.Series) -> dict[str
     alpha = y.mean() - beta * x.mean()
     r_squared = x.corr(y) ** 2
 
-    return {
-        "alpha": alpha,
-        "beta": beta,
-        "r_squared": r_squared,
-        "n_obs": int(n_obs)
-    }
+    return {"alpha": alpha, "beta": beta, "r_squared": r_squared, "n_obs": int(n_obs)}
 
 
 # Blume (1971) adjustment to shrink beta towards 1.0.

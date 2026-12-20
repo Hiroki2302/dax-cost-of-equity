@@ -40,9 +40,9 @@ def test_window_has_expected_number_of_returns(frequency, years, expected_n, exp
     assert len(window_returns(returns, base, END)) == expected_n
 
 
-def _config() -> dict:
+def _config(end: pd.Timestamp = END) -> dict:
     return {
-        "dates": {"start": "2020-01-01", "end": str(END.date())},
+        "dates": {"start": "2020-01-01", "end": str(end.date())},
         "stocks": {"tickers": {"S1": "Stock One", "S2": "Stock Two"}},
         "market": {"primary": "M1", "broad": "M2"},
         "risk_free_short": {"day_count": "ACT/360"},
@@ -56,9 +56,9 @@ def _config() -> dict:
     }
 
 
-def _inputs() -> tuple[pd.DataFrame, pd.DataFrame]:
+def _inputs(calendar: pd.DatetimeIndex = CALENDAR) -> tuple[pd.DataFrame, pd.DataFrame]:
     rng = np.random.default_rng(0)
-    market = 100 * np.cumprod(1 + rng.normal(0, 0.01, len(CALENDAR)))
+    market = 100 * np.cumprod(1 + rng.normal(0, 0.01, len(calendar)))
     prices = pd.DataFrame(
         {
             "S1": 3 * market,  # same returns as M1 -> beta exactly 1
@@ -66,10 +66,10 @@ def _inputs() -> tuple[pd.DataFrame, pd.DataFrame]:
             "M1": market,
             "M2": market,
         },
-        index=CALENDAR,
+        index=calendar,
     )
     prices.loc[:"2022-06-30", "S2"] = np.nan  # listed later: short 5y history
-    risk_free = pd.DataFrame({"estr": 2.0}, index=CALENDAR)
+    risk_free = pd.DataFrame({"estr": 2.0}, index=calendar)
     return prices, risk_free
 
 
@@ -133,3 +133,18 @@ def test_sensitivity_summary_hand_example():
     # Only one frequency and one market: no change.
     assert table.loc["frequency", "mean_abs_change"] == pytest.approx(0.0)
     assert table.index[0] == "window_years"  # sorted, largest effect first
+
+
+def test_run_specifications_ends_each_frequency_at_last_complete_period():
+    end = pd.Timestamp("2026-11-30")  # Monday: November complete, week incomplete
+    prices, risk_free = _inputs(pd.bdate_range("2020-01-01", end, name="date"))
+    results = run_specifications(_config(end), prices, risk_free)
+    s1 = results[(results["ticker"] == "S1") & (results["market"] == "M1")]
+    s1 = s1.set_index(["frequency", "window_years"])
+    assert s1.loc[("daily", 2), "window_end"] == pd.Timestamp("2026-11-30").date()
+    assert s1.loc[("weekly", 2), "window_end"] == pd.Timestamp("2026-11-27").date()
+    assert s1.loc[("monthly", 2), "window_end"] == pd.Timestamp("2026-11-30").date()
+    assert s1.loc[("weekly", 2), "n_obs"] == 104
+    assert s1.loc[("weekly", 5), "n_obs"] == 260
+    assert s1.loc[("monthly", 2), "n_obs"] == 24
+    assert s1.loc[("monthly", 5), "n_obs"] == 60
