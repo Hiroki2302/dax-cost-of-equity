@@ -110,6 +110,10 @@ risk_free:
     series_id: "M.DE.L.L40.CI.0000.EUR.N.Z"
     url: "https://data-api.ecb.europa.eu/service/data/IRS/"
   # Used as an annual rate in the CAPM (#5); no per-period conversion needed.
+  # CAPM rf = spot yield on the valuation date (dates.end, 2026-11-30): only
+  # information available on that date, same "as of" date as the betas.
+  # Alternative not used: a 3-month average (smoothing as in IDW S1 practice).
+  capm_method: "spot"
 
 # ECB: euro short-term rate (ESTR), volume-weighted trimmed mean, daily
 # (TARGET2 business days), available from 2019-10-01.

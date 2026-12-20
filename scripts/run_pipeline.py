@@ -7,6 +7,8 @@ Steps implemented so far:
     3. Beta estimation for every specification (frequency x window x market
        proxy, raw and Blume-adjusted); results and summaries saved to
        outputs/tables/.
+    4. CAPM cost of equity for every specification (rf = 10y Bund on the
+       valuation date, MRP from config.yaml); tables saved to outputs/tables/.
 
 Usage:
     uv run python scripts/run_pipeline.py            # reuse cached downloads
@@ -17,6 +19,7 @@ import argparse
 
 import pandas as pd
 
+from coe.capm import capm_risk_free, coe_dispersion, cost_of_equity_table
 from coe.clean import build_processed
 from coe.data import ROOT, load_config, load_raw_data
 from coe.robustness import dispersion_summary, run_specifications, sensitivity_summary
@@ -66,6 +69,18 @@ def main() -> None:
     print_betas(results, dispersion, sensitivity)
     print(f"  saved -> {tables_dir} (beta_estimates, beta_dispersion, beta_sensitivity .csv)")
 
+    print("\n4) CAPM cost of equity")
+    end = config["dates"]["end"]
+    rf = capm_risk_free(risk_free["bund10y"], end, config["risk_free"]["capm_method"])
+    mrp = config["mrp"]["value"]
+    coe = cost_of_equity_table(results, rf, mrp)
+    coe_ranges = coe_dispersion(dispersion, rf, mrp)
+    coe.to_csv(tables_dir / "cost_of_equity.csv", index=False)
+    coe_ranges.to_csv(tables_dir / "coe_dispersion.csv")
+    print(f"  rf (10y Bund, {end}): {rf:.2%}   MRP: {mrp:.2%}   ({config['mrp']['source']})")
+    print_coe(coe_ranges)
+    print(f"  saved -> {tables_dir} (cost_of_equity, coe_dispersion .csv)")
+
 
 # it prints the quality table and lists the series that need attention
 def print_quality(quality: pd.DataFrame) -> None:
@@ -95,6 +110,17 @@ def print_betas(results: pd.DataFrame, dispersion: pd.DataFrame, sensitivity: pd
     columns = ["min", "max", "range", "spec_min", "spec_max", "n_flagged"]
     top = dispersion.sort_values("range", ascending=False)[columns].head(5)
     print(top.round(2).to_string())
+
+
+# print the companies whose cost of equity depends most on the estimation choices.
+def print_coe(coe_ranges: pd.DataFrame) -> None:
+    """Print the five widest cost of equity ranges across specifications, in %."""
+    print("\n  Widest cost of equity ranges across specifications (% p.a.):")
+    columns = ["coe_min", "coe_median", "coe_max", "coe_range"]
+    top = coe_ranges.sort_values("coe_range", ascending=False)[columns].head(5)
+    print((top * 100).round(2).to_string())
+    median_range = coe_ranges["coe_range"].median() * 100
+    print(f"  median range across the 40 companies: {median_range:.2f} percentage points")
 
 
 if __name__ == "__main__":
