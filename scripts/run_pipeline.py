@@ -78,7 +78,7 @@ def print_quality(quality: pd.DataFrame) -> None:
     print(attention.to_string() if len(attention) else "  none")
 
 
-# print estimateion counts, flags and two summary tables.
+# print estimation counts, flags and two summary tables.
 def print_betas(results: pd.DataFrame, dispersion: pd.DataFrame, sensitivity: pd.DataFrame) -> None:
     """Print estimation counts, flags and the two summary tables."""
     print(
