@@ -141,13 +141,13 @@ def long_betas(results: pd.DataFrame) -> pd.DataFrame:
     return stacked[["ticker", *SPEC_DIMENSIONS, "beta", "flagged"]]
 
 
-# Summarize how much each company's beta varies across all specifications.
+# return a short readable label of one specification.
 def spec_label(row: pd.Series) -> str:
     """Short readable label of one specification, e.g. 'weekly|5y|^GDAXI|raw'."""
     return f"{row['frequency']}|{row['window_years']}y|{row['market']}|{row['adjustment']}"
 
 
-# Measure how much each estimation choice moves beta, holding the others fixed.
+# return a summary of companies' beta dispersion across all specifications.
 def dispersion_summary(results: pd.DataFrame) -> pd.DataFrame:
     """Summarize how much each company's beta varies across all specifications.
 

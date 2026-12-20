@@ -36,3 +36,41 @@ Rebuild all data from scratch: `uv run python scripts/run_pipeline.py --refresh`
 - `ENR.DE` (Siemens Energy): listed 2020-09 → NaN before, but enough for the 5-year window.
 - `EXSA.DE`: one missing day (2025-10-24, a Friday), apparently a gap in the Yahoo data; relevant for Friday-based weekly returns.
 - No rows on Xetra holidays (24/31 Dec), no days with stale prices across stocks.
+
+## Beta estimation (robustness)
+
+<!-- draft from #4, to be rewritten in #6 -->
+
+`uv run python scripts/run_pipeline.py` estimates every specification; all choices are in `config.yaml` (`estimation`).
+
+**Specifications** (40 stocks × 12 = 480 regressions, each reported raw and Blume-adjusted)
+- Return frequency: daily, weekly, monthly.
+- Window: 2 and 5 years, ending 2026-10-30.
+- Market proxy: DAX (`^GDAXI`) and STOXX Europe 600 ETF (`EXSA.DE`).
+- Adjustment: raw OLS beta and Blume-adjusted beta `0.67 × raw + 0.33 × 1`.
+
+**Method**
+- Regression: `(R_i − R_f)_t = α + β (R_m − R_f)_t + ε_t`, OLS; α is per period (not annualized).
+- Period prices: close on the last trading day of the period. Weekly periods end on Friday (`W-FRI`); in a week whose Friday is a Xetra holiday (e.g. Good Friday), Thursday's close is used for every series.
+- A missing period-end price is not replaced by an earlier one (e.g. `EXSA.DE` on Friday 2025-10-24): the two affected returns are NaN, so stock and market returns always span the same days.
+- Risk-free per period: €STR compounded over exactly the trading days the period's return spans (see "Risk-free rates" above).
+- Window: starts from the close of the period containing `end − N years`, so a 2-year window has 24 monthly / 104 weekly returns and a 5-year window 60 / 260.
+- Stock and market returns are aligned on common dates and NaNs dropped pairwise; `n_obs` reports the observations actually used.
+
+**Flags** (results are kept, not dropped)
+- `low_n_obs`: fewer observations than `min_obs` (daily 250, weekly 52, monthly 36). Every monthly 2-year estimate (24 obs) is flagged.
+- `full_window = False`: the stock has no price at the window start. Only `DTG.DE` in the 5-year windows (listed 2021-12-10, about 4.9 years of data).
+
+**Outputs** (`outputs/tables/`)
+- `beta_estimates.csv`: one row per ticker × frequency × window × market proxy: α, raw and Blume β, R², `n_obs`, flags.
+- `beta_dispersion.csv`: per company, the beta across all 24 specifications (12 × raw/Blume): min, max, range, median, std, the specifications giving the min and max, number of flagged specifications.
+- `beta_sensitivity.csv`: per estimation choice, the beta change when only that choice varies (others fixed), averaged over companies and other specifications. For frequency (three options) the change is the range across the three, so it is not strictly comparable with the two-option choices.
+
+**Caveat**
+- Daily betas can be biased downwards for less liquid stocks (non-synchronous trading): a stock that reacts to market news with a delay shows a lower same-day co-movement.
+
+## Future ideas
+
+- Dimson (1979) beta with lagged market returns to correct the non-synchronous trading bias in daily betas.
+- Vasicek (Bayesian) shrinkage as an alternative to the fixed Blume weights.
+- Rolling-window betas to show how estimates move over time.
