@@ -4,6 +4,7 @@ import pytest
 
 from coe.returns import (
     excess_returns,
+    last_complete_period_end,
     period_end_dates,
     period_end_prices,
     period_risk_free,
@@ -118,3 +119,33 @@ def test_excess_returns_aligns_on_dates():
     result = excess_returns(returns, rf)
     assert result.loc[dates[0]].tolist() == pytest.approx([0.029, 0.019])
     assert result.loc[dates[1]].isna().all()
+
+
+@pytest.mark.parametrize(
+    ("frequency", "expected"),
+    [
+        ("daily", "2026-11-30"),
+        ("weekly", "2026-11-27"),  # week of Mon 2026-11-30 ends Fri 2026-12-04
+        ("monthly", "2026-11-30"),
+    ],
+)
+def test_last_complete_period_end_on_a_monday_month_end(frequency, expected):
+    calendar = pd.bdate_range("2026-10-01", "2026-11-30")
+    ends = period_end_dates(calendar, frequency, "W-FRI")
+    result = last_complete_period_end(ends, pd.Timestamp("2026-11-30"), frequency, "W-FRI")
+    assert result == pd.Timestamp(expected)
+
+
+def test_last_complete_period_end_mid_month_drops_partial_month():
+    calendar = pd.bdate_range("2026-10-01", "2026-11-18")
+    ends = period_end_dates(calendar, "monthly")
+    result = last_complete_period_end(ends, pd.Timestamp("2026-11-18"), "monthly")
+    assert result == pd.Timestamp("2026-10-30")
+
+
+def test_last_complete_period_end_month_ending_on_weekend():
+    # February 2026 ends on Saturday 28: Friday 27 completes the month.
+    calendar = pd.bdate_range("2026-01-01", "2026-02-27")
+    ends = period_end_dates(calendar, "monthly")
+    result = last_complete_period_end(ends, pd.Timestamp("2026-02-27"), "monthly")
+    assert result == pd.Timestamp("2026-02-27")

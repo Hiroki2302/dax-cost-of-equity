@@ -93,6 +93,42 @@ def period_end_prices(
     return prices.loc[ends].copy()
 
 
+# return the last period end on or before the end date whose period is complete.
+def last_complete_period_end(
+    period_ends: pd.DatetimeIndex, end: pd.Timestamp, frequency: str, weekly_anchor: str = "W-FRI"
+) -> pd.Timestamp:
+    """Return the last period-end date on or before `end` whose period is complete.
+
+    A period is complete if `end` is on or after its last business day
+    (Mon-Fri). Example: with end = Monday 2026-11-30, the monthly period
+    November 2026 is complete, but the week ending Friday 2026-12-04 is not,
+    so weekly returns end on Friday 2026-11-27.
+
+    Limitation: exchange holidays are not known beyond `end`. If `end` is the
+    last trading day of a period that ends on a holiday (e.g. 30 Dec before a
+    closed 31 Dec), that period counts as incomplete.
+
+    Args:
+        period_ends: Period-end trading days (see `period_end_dates`).
+        end: Sample end date.
+        frequency: "daily", "weekly" or "monthly".
+        weekly_anchor: Pandas weekly period code.
+
+    Returns:
+        The window end date for this frequency.
+    """
+    code = period_code(frequency, weekly_anchor)
+    candidates = period_ends[period_ends <= end]
+    nominal_end = candidates.to_period(code).end_time.normalize()
+    # Roll a Saturday (weekday 5) or Sunday (6) period end back to Friday (4).
+    weekend_days = np.maximum(nominal_end.day_of_week - 4, 0)
+    last_business_day = nominal_end - pd.to_timedelta(weekend_days, unit="D")
+    complete = candidates[last_business_day <= end]
+    if len(complete) == 0:
+        raise ValueError(f"No complete {frequency} period on or before {end.date()}")
+    return complete[-1]
+
+
 # return the risk-free return for each period, compounded from daily overnight rates.
 def period_risk_free(
     rate: pd.Series, period_ends: pd.DatetimeIndex, day_count_basis: int = 360
