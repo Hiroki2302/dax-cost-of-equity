@@ -10,6 +10,7 @@ Steps implemented so far:
     4. CAPM cost of equity for every specification (rf = 10y Bund on the
        valuation date, MRP from config.yaml); tables saved to outputs/tables/.
     5. Descriptive statistics (outputs/tables/) and charts (outputs/figures/).
+    6. Summary tables for the report (outputs/tables/).
 
 Usage:
     uv run python scripts/run_pipeline.py            # reuse cached downloads
@@ -34,6 +35,7 @@ from coe.plots import (
     plot_stock_grid,
 )
 from coe.robustness import dispersion_summary, run_specifications, sensitivity_summary
+from coe.summary import beta_summary_by_spec, frequency_comparison
 
 
 # it runs the pipeline steps in order
@@ -113,6 +115,16 @@ def main() -> None:
     ]
     print(f"  saved -> {tables_dir / 'descriptive_stats.csv'}")
     print(f"  saved -> {figures_dir} ({', '.join(p.name for p in saved)})")
+
+    print("\n6) Summary tables for the report")
+    report_tables = {
+        "beta_summary_by_spec.csv": beta_summary_by_spec(results),
+        "beta_frequency_comparison.csv": frequency_comparison(results, 5, primary),
+        "coe_dispersion_unflagged.csv": clean_ranges,
+    }
+    for file_name, table in report_tables.items():
+        table.to_csv(tables_dir / file_name)
+    print(f"  saved -> {tables_dir} ({', '.join(report_tables)})")
 
 
 # it prints the quality table and lists the series that need attention
