@@ -62,8 +62,9 @@ writes all of #5 (decided 2026-12-20).
 Claude Code may write everything else (data download, caching, resampling, loops over
 specifications, plotting, tests, packaging).
 
-Before each commit I add my own one-line comment above each function Claude wrote,
-explaining it in my words. Do not write those comments for me; remind me if missing.
+One-line comment above each function: from #5 on (decided 2026-12-20), Claude Code writes
+it for the functions it writes, in plain English (what the function does). Functions
+I wrote keep my own comments; do not rewrite them.
 
 ## Finance correctness rules
 - No look-ahead: any signal or input must use information available at that date.
