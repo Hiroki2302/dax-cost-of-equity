@@ -1,10 +1,9 @@
 """CAPM cost of equity."""
 
 
+# compute the CAPM cost of equity from the risk-free rate, beta and the market risk premium.
 def cost_of_equity(rf: float, beta: float, mrp: float) -> float:
     """Compute the CAPM cost of equity.
-
-    USER-WRITES (#5).
 
     Formula:
         k_e = rf + beta * MRP
@@ -18,4 +17,4 @@ def cost_of_equity(rf: float, beta: float, mrp: float) -> float:
         Annual cost of equity as a decimal. Using only arithmetic operators
         means it also works element-wise for a pandas Series of betas.
     """
-    raise NotImplementedError
+    return rf + beta * mrp
