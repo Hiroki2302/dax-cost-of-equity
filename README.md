@@ -69,8 +69,43 @@ Rebuild all data from scratch: `uv run python scripts/run_pipeline.py --refresh`
 **Caveat**
 - Daily betas can be biased downwards for less liquid stocks (non-synchronous trading): a stock that reacts to market news with a delay shows a lower same-day co-movement.
 
+## Cost of equity (CAPM)
+
+<!-- draft from #5, to be rewritten in #6 -->
+
+`k_e = rf + β × MRP`, annual, for every specification and both raw and Blume-adjusted betas.
+
+- **rf = 3.34 %**: 10y German Bund (Bundesbank Svensson zero-coupon yield) on the valuation date 2026-11-30 (spot, only information available on that date).
+- **MRP = 4.20 %**: Germany's total equity risk premium in Damodaran's country risk premium table, July 2026 update (latest available on 2026-11-30): mature market premium, plus a country risk premium of 0 for Germany (Moody's Aaa). [Source](https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctrypremJuly26.xlsx), retrieved 2026-12-20.
+- rf and MRP are the same for all companies and specifications, so the dispersion in k_e comes only from beta: a beta range of 0.5 is a k_e range of 0.5 × 4.20 % = 2.1 percentage points.
+
+**Outputs** (`outputs/tables/`)
+- `cost_of_equity.csv`: one row per ticker × frequency × window × market proxy: raw and Blume β, rf, MRP, `coe_raw`, `coe_blume`, flags.
+- `coe_dispersion.csv`: per company, k_e across all 24 specifications: min, max, range, median, std and the specifications giving the min and max.
+
+## Descriptive statistics and figures
+
+<!-- draft from #5, to be rewritten in #6 -->
+
+`outputs/tables/descriptive_stats.csv`: per stock and market proxy, over the full sample from its first price: total return, annualized mean (daily mean × 252) and volatility (daily std × √252) of simple returns, skewness, excess kurtosis, worst and best day, maximum drawdown (fall from the running maximum price).
+
+Figures (`outputs/figures/`, PNG, dpi 200):
+
+| File | Shows |
+|---|---|
+| `coe_ranges.png` | Cost of equity per firm: min–max across beta specifications, median dot; flagged specifications excluded |
+| `beta_sensitivity.png` | Mean absolute change in beta per estimation choice |
+| `beta_daily_vs_monthly.png` | Raw 5-year beta vs. DAX from daily vs. monthly returns |
+| `market_indices.png` | DAX vs. STOXX Europe 600 ETF total return, rebased to 100 |
+| `stock_prices.png` | Each stock's total return vs. the DAX (small multiples, log scale) |
+| `risk_free_rates.png` | 10y Bund (CAPM rf) and €STR (excess returns) |
+| `return_vs_volatility.png` | Annualized mean return vs. volatility per stock |
+
+![Cost of equity ranges](outputs/figures/coe_ranges.png)
+
 ## Future ideas
 
 - Dimson (1979) beta with lagged market returns to correct the non-synchronous trading bias in daily betas.
 - Vasicek (Bayesian) shrinkage as an alternative to the fixed Blume weights.
 - Rolling-window betas to show how estimates move over time.
+- CAPM rf as a 3-month average of Svensson yields (IDW S1 practice) instead of the spot yield.

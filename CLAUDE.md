@@ -39,6 +39,8 @@ I am learning Git, so **I run every Git command that changes state myself**.
   1. which files to stage (explicit paths, not `git add .` unless truly everything belongs together)
   2. a proposed commit message (Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`)
   3. one line in Japanese on what this commit contains
+  4. the ready-to-paste commands (PowerShell): `git add <paths>` and
+     `git commit -m "<subject>" -m "<trailer>"`
   Then wait until I tell you I committed.
 - **When the issue is complete:** draft a PR title and description for me to paste on GitHub:
   Summary / Changes / How to test / `Closes #N`.
@@ -53,7 +55,9 @@ Review my implementation afterwards and point out bugs, but let me fix them.
 USER-WRITES (Week 1):
 - `src/coe/returns.py::simple_returns` — price DataFrame → simple returns (#3)
 - `src/coe/beta.py::estimate_beta` — OLS beta (and alpha, R², n_obs) of stock vs. market excess returns (#3)
-- `src/coe/capm.py::cost_of_equity` — CAPM: rf + beta × MRP (#5)
+
+Changed: `src/coe/capm.py::cost_of_equity` (#5) is no longer USER-WRITES; Claude Code
+writes all of #5 (decided 2026-12-20).
 
 Claude Code may write everything else (data download, caching, resampling, loops over
 specifications, plotting, tests, packaging).

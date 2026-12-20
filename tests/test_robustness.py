@@ -148,3 +148,12 @@ def test_run_specifications_ends_each_frequency_at_last_complete_period():
     assert s1.loc[("weekly", 5), "n_obs"] == 260
     assert s1.loc[("monthly", 2), "n_obs"] == 24
     assert s1.loc[("monthly", 5), "n_obs"] == 60
+
+
+def test_dispersion_summary_can_exclude_flagged():
+    row = dispersion_summary(_results(), exclude_flagged=True).loc["A"]
+    # Only the 5y estimate is not flagged: raw 0.8 and Blume 0.866.
+    assert row["n_specs"] == 2
+    assert row["min"] == pytest.approx(0.8)
+    assert row["max"] == pytest.approx(0.866)
+    assert row["n_flagged"] == 0

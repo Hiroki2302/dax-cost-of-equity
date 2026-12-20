@@ -7,6 +7,9 @@ Steps implemented so far:
     3. Beta estimation for every specification (frequency x window x market
        proxy, raw and Blume-adjusted); results and summaries saved to
        outputs/tables/.
+    4. CAPM cost of equity for every specification (rf = 10y Bund on the
+       valuation date, MRP from config.yaml); tables saved to outputs/tables/.
+    5. Descriptive statistics (outputs/tables/) and charts (outputs/figures/).
 
 Usage:
     uv run python scripts/run_pipeline.py            # reuse cached downloads
@@ -17,8 +20,19 @@ import argparse
 
 import pandas as pd
 
+from coe.capm import capm_risk_free, coe_dispersion, cost_of_equity_table
 from coe.clean import build_processed
 from coe.data import ROOT, load_config, load_raw_data
+from coe.describe import descriptive_stats
+from coe.plots import (
+    plot_coe_ranges,
+    plot_daily_vs_monthly,
+    plot_market_indices,
+    plot_return_vs_volatility,
+    plot_risk_free,
+    plot_sensitivity,
+    plot_stock_grid,
+)
 from coe.robustness import dispersion_summary, run_specifications, sensitivity_summary
 
 
@@ -66,6 +80,40 @@ def main() -> None:
     print_betas(results, dispersion, sensitivity)
     print(f"  saved -> {tables_dir} (beta_estimates, beta_dispersion, beta_sensitivity .csv)")
 
+    print("\n4) CAPM cost of equity")
+    end = config["dates"]["end"]
+    rf = capm_risk_free(risk_free["bund10y"], end, config["risk_free"]["capm_method"])
+    mrp = config["mrp"]["value"]
+    coe = cost_of_equity_table(results, rf, mrp)
+    coe_ranges = coe_dispersion(dispersion, rf, mrp)
+    coe.to_csv(tables_dir / "cost_of_equity.csv", index=False)
+    coe_ranges.to_csv(tables_dir / "coe_dispersion.csv")
+    print(f"  rf (10y Bund, {end}): {rf:.2%}   MRP: {mrp:.2%}   ({config['mrp']['source']})")
+    print_coe(coe_ranges)
+    print(f"  saved -> {tables_dir} (cost_of_equity, coe_dispersion .csv)")
+
+    print("\n5) Descriptive statistics and charts")
+    names = config["stocks"]["tickers"]
+    primary, broad = config["market"]["primary"], config["market"]["broad"]
+    market_names = {primary: "DAX", broad: "STOXX Europe 600 (ETF)"}
+    stats = descriptive_stats(
+        prices, config["estimation"]["periods_per_year"]["daily"], names | market_names
+    )
+    stats.to_csv(tables_dir / "descriptive_stats.csv")
+    figures_dir = ROOT / "outputs" / "figures"
+    clean_ranges = coe_dispersion(dispersion_summary(results, exclude_flagged=True), rf, mrp)
+    saved = [
+        plot_coe_ranges(clean_ranges, names, rf, mrp, figures_dir / "coe_ranges.png"),
+        plot_sensitivity(sensitivity, figures_dir / "beta_sensitivity.png"),
+        plot_daily_vs_monthly(results, figures_dir / "beta_daily_vs_monthly.png", primary),
+        plot_market_indices(prices, primary, broad, figures_dir / "market_indices.png"),
+        plot_stock_grid(prices, names, primary, figures_dir / "stock_prices.png"),
+        plot_risk_free(risk_free, figures_dir / "risk_free_rates.png"),
+        plot_return_vs_volatility(stats, primary, broad, figures_dir / "return_vs_volatility.png"),
+    ]
+    print(f"  saved -> {tables_dir / 'descriptive_stats.csv'}")
+    print(f"  saved -> {figures_dir} ({', '.join(p.name for p in saved)})")
+
 
 # it prints the quality table and lists the series that need attention
 def print_quality(quality: pd.DataFrame) -> None:
@@ -95,6 +143,17 @@ def print_betas(results: pd.DataFrame, dispersion: pd.DataFrame, sensitivity: pd
     columns = ["min", "max", "range", "spec_min", "spec_max", "n_flagged"]
     top = dispersion.sort_values("range", ascending=False)[columns].head(5)
     print(top.round(2).to_string())
+
+
+# print the companies whose cost of equity depends most on the estimation choices.
+def print_coe(coe_ranges: pd.DataFrame) -> None:
+    """Print the five widest cost of equity ranges across specifications, in %."""
+    print("\n  Widest cost of equity ranges across specifications (% p.a.):")
+    columns = ["coe_min", "coe_median", "coe_max", "coe_range"]
+    top = coe_ranges.sort_values("coe_range", ascending=False)[columns].head(5)
+    print((top * 100).round(2).to_string())
+    median_range = coe_ranges["coe_range"].median() * 100
+    print(f"  median range across the 40 companies: {median_range:.2f} percentage points")
 
 
 if __name__ == "__main__":

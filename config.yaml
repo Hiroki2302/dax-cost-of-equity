@@ -110,6 +110,10 @@ risk_free:
     series_id: "M.DE.L.L40.CI.0000.EUR.N.Z"
     url: "https://data-api.ecb.europa.eu/service/data/IRS/"
   # Used as an annual rate in the CAPM (#5); no per-period conversion needed.
+  # CAPM rf = spot yield on the valuation date (dates.end, 2026-11-30): only
+  # information available on that date, same "as of" date as the betas.
+  # Alternative not used: a 3-month average (smoothing as in IDW S1 practice).
+  capm_method: "spot"
 
 # ECB: euro short-term rate (ESTR), volume-weighted trimmed mean, daily
 # (TARGET2 business days), available from 2019-10-01.
@@ -129,9 +133,20 @@ risk_free_short:
   # (T+1, 08:00 CET), before that day's close.
 
 # --- Equity risk premium --------------------------------------------------
+# Germany's total ERP from Damodaran's country risk premium table: mature market
+# ERP (implied ERP of the S&P 500 net of the US country risk premium) plus a
+# country risk premium of 0 for Germany (Moody's Aaa). The July 2026 update is
+# the latest available on the valuation date 2026-11-30 (next update Jan 2027).
+# Applied to EUR cash flows with the Bund rf, as in Damodaran's approach.
+# Context: implied ERP of the S&P 500 on 2026-12-01 was 4.62% (trailing 12m,
+# adjusted payout) against a 4.96% US treasury rate; not used directly because
+# it is a US premium before the mature-market adjustment.
 mrp:
-  value: null              # TODO(#5): e.g. Damodaran implied ERP for Germany
-  source: "TODO"           # TODO(#5): source name, URL and retrieval date
+  value: 0.042             # 4.20% p.a., decimal
+  source: "Damodaran, Country Default Spreads and Risk Premiums, July 2026 update"
+  url: "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctrypremJuly26.xlsx"
+  table: "ERPs by country: Germany, Aaa, country risk premium 0.00%, ERP 4.20%"
+  retrieved: "2026-12-20"
 
 # --- Beta estimation specifications --------------------------------------
 estimation:
