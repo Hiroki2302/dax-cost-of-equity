@@ -7,6 +7,7 @@ import pandas as pd
 from coe.beta import blume_adjust, estimate_beta
 from coe.returns import (
     excess_returns,
+    last_complete_period_end,
     period_code,
     period_end_prices,
     period_risk_free,
@@ -25,8 +26,8 @@ def window_base_date(
 
     The window nominally starts at `end - years`. The starting price is the
     close of the first period end whose period contains or follows that date,
-    so a 2-year monthly window ending 2026-10-30 starts from the October 2024
-    close and holds exactly 24 monthly returns (Nov 2024 to Oct 2026), even
+    so a 2-year monthly window ending 2026-11-30 starts from the November 2024
+    close and holds exactly 24 monthly returns (Dec 2024 to Nov 2026), even
     when the nominal start falls on a weekend or mid-period.
 
     Args:
@@ -59,8 +60,10 @@ def run_specifications(config: dict, prices: pd.DataFrame, risk_free: pd.DataFra
     """Estimate beta for every ticker x frequency x window x market proxy.
 
     Per frequency: period-end prices -> simple returns -> minus the ESTR
-    return of the same period (excess returns). Per window and market proxy:
-    OLS beta of each stock's excess return on the proxy's excess return.
+    return of the same period (excess returns). Windows end at the frequency's
+    last complete period on or before the sample end (see
+    `last_complete_period_end`). Per window and market proxy: OLS beta of each
+    stock's excess return on the proxy's excess return.
 
     Args:
         config: Parsed config.yaml.
@@ -70,7 +73,7 @@ def run_specifications(config: dict, prices: pd.DataFrame, risk_free: pd.DataFra
     Returns:
         One row per specification with columns: ticker, name, frequency,
         window_years, market, window_start (date of the starting price),
-        window_end, alpha (per period), beta_raw, beta_blume, r_squared,
+        window_end (per frequency), alpha (per period), beta_raw, beta_blume, r_squared,
         n_obs, min_obs, low_n_obs (n_obs < min_obs) and full_window (the
         stock has a price at the window's starting date or earlier).
     """
@@ -87,9 +90,10 @@ def run_specifications(config: dict, prices: pd.DataFrame, risk_free: pd.DataFra
         period_prices = period_end_prices(prices, frequency, anchor)
         rf = period_risk_free(risk_free["estr"], period_prices.index, basis)
         excess = excess_returns(simple_returns(period_prices), rf)
+        window_end = last_complete_period_end(excess.index, end, frequency, anchor)
         for years, market in itertools.product(est["windows_years"], markets):
-            base = window_base_date(excess.index, end, years, frequency, anchor)
-            window = window_returns(excess, base, end)
+            base = window_base_date(excess.index, window_end, years, frequency, anchor)
+            window = window_returns(excess, base, window_end)
             for ticker, name in tickers.items():
                 fit = estimate_beta(window[ticker], window[market])
                 rows.append(
@@ -100,7 +104,7 @@ def run_specifications(config: dict, prices: pd.DataFrame, risk_free: pd.DataFra
                         "window_years": years,
                         "market": market,
                         "window_start": base.date(),
-                        "window_end": end.date(),
+                        "window_end": window_end.date(),
                         "alpha": fit["alpha"],
                         "beta_raw": fit["beta"],
                         "beta_blume": blume_adjust(
