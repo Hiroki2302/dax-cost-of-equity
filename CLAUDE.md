@@ -21,13 +21,8 @@ Milestone "Week 1 — Cost of Equity":
 At the start of a session I will tell you which issue we are working on.
 Stay within that issue. Ideas outside its scope go to a "Future ideas" list in the README.
 
-## About the owner (how to work with me)
-- I can read Python and pandas, but my writing is rusty. Known gaps: slicing end-exclusivity,
-  object aliasing (`b = a` is not a copy), `shift`, `cumprod`, look-ahead bias.
-- **Explain to me in Japanese.** Code, comments, docstrings, README, commit messages, PR texts: **English**.
-- When code uses `shift`, `.copy()`, slicing, `cumprod`, `resample`, `merge`/`join` alignment,
-  add a one-line Japanese explanation in chat (not in the code) of what it does and why.
-- Keep explanations short. Ask me before making big design decisions.
+Personal working preferences (language, explanation style) are in `CLAUDE.local.md`,
+which is not committed.
 
 ## Git and GitHub: I do it myself (important)
 I am learning Git, so **I run every Git command that changes state myself**.
