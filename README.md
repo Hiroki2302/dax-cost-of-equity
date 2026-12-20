@@ -83,6 +83,26 @@ Rebuild all data from scratch: `uv run python scripts/run_pipeline.py --refresh`
 - `cost_of_equity.csv`: one row per ticker × frequency × window × market proxy: raw and Blume β, rf, MRP, `coe_raw`, `coe_blume`, flags.
 - `coe_dispersion.csv`: per company, k_e across all 24 specifications: min, max, range, median, std and the specifications giving the min and max.
 
+## Descriptive statistics and figures
+
+<!-- draft from #5, to be rewritten in #6 -->
+
+`outputs/tables/descriptive_stats.csv`: per stock and market proxy, over the full sample from its first price: total return, annualized mean (daily mean × 252) and volatility (daily std × √252) of simple returns, skewness, excess kurtosis, worst and best day, maximum drawdown (fall from the running maximum price).
+
+Figures (`outputs/figures/`, PNG, dpi 200):
+
+| File | Shows |
+|---|---|
+| `coe_ranges.png` | Cost of equity per firm: min–max across beta specifications, median dot; flagged specifications excluded |
+| `beta_sensitivity.png` | Mean absolute change in beta per estimation choice |
+| `beta_daily_vs_monthly.png` | Raw 5-year beta vs. DAX from daily vs. monthly returns |
+| `market_indices.png` | DAX vs. STOXX Europe 600 ETF total return, rebased to 100 |
+| `stock_prices.png` | Each stock's total return vs. the DAX (small multiples, log scale) |
+| `risk_free_rates.png` | 10y Bund (CAPM rf) and €STR (excess returns) |
+| `return_vs_volatility.png` | Annualized mean return vs. volatility per stock |
+
+![Cost of equity ranges](outputs/figures/coe_ranges.png)
+
 ## Future ideas
 
 - Dimson (1979) beta with lagged market returns to correct the non-synchronous trading bias in daily betas.

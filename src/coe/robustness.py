@@ -152,11 +152,13 @@ def spec_label(row: pd.Series) -> str:
 
 
 # return a summary of companies' beta dispersion across all specifications.
-def dispersion_summary(results: pd.DataFrame) -> pd.DataFrame:
+def dispersion_summary(results: pd.DataFrame, exclude_flagged: bool = False) -> pd.DataFrame:
     """Summarize how much each company's beta varies across all specifications.
 
-    All specifications (raw and Blume-adjusted) are included; `n_flagged`
-    counts how many of them are flagged (low n_obs or incomplete window).
+    By default all specifications (raw and Blume-adjusted) are included;
+    `n_flagged` counts how many of them are flagged (low n_obs or incomplete
+    window). With `exclude_flagged=True`, flagged specifications are dropped
+    first (then `n_flagged` is 0), e.g. for charts.
 
     Returns:
         One row per ticker with: n_specs, min, max, range (max - min),
@@ -164,6 +166,8 @@ def dispersion_summary(results: pd.DataFrame) -> pd.DataFrame:
         specifications) and n_flagged.
     """
     betas = long_betas(results).dropna(subset=["beta"])
+    if exclude_flagged:
+        betas = betas[~betas["flagged"]].copy()
     betas["spec"] = betas.apply(spec_label, axis=1)
     grouped = betas.groupby("ticker", sort=False)
     summary = grouped["beta"].agg(["count", "min", "max", "median", "std"])
