@@ -18,6 +18,10 @@ data/
 
 # Claude Code personal settings
 .claude/settings.local.json
+CLAUDE.local.md
+
+# LinkedIn post drafts and slides (kept local, not published)
+linkedin/
 
 # OS / editor
 .DS_Store

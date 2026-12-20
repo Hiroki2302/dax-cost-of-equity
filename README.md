@@ -1,10 +1,101 @@
-# weekprj_week1_dax-cost-of-equity
+# How much do estimation choices move the cost of equity of DAX 40 firms?
 
-- CLAUDE.md : the file for claude.
+The CAPM cost of equity is `k_e = rf + β × MRP`. Beta is the only input estimated from
+each firm's own data, and estimating it takes choices that textbooks rarely pin down.
+This project estimates the beta of every current DAX 40 firm in 24 ways and measures
+how far those choices alone move beta and the cost of equity.
 
-## Data
+> Education only, not investment advice.
 
-<!-- draft from #2, to be rewritten in #6 -->
+**Full write-up:** [research report (English)](report/report_en.md) ·
+[日本語版](report/report_ja.md)
+
+## Key results
+
+Data to 30 Nov 2026; rf = 3.34 % (10y Bund), MRP = 4.20 % (Damodaran, Germany).
+
+- **For a typical firm, estimation choices alone move the cost of equity by 2.1
+  percentage points**: half the market risk premium itself (median across the 40 firms
+  of each firm's min–max range over 20 well-identified specifications).
+- **Return frequency moves beta the most.** Changing only one choice, others fixed:
+
+  | Choice | Average change in beta |
+  |---|---|
+  | Return frequency (daily / weekly / monthly) | 0.27 |
+  | Estimation window (2y / 5y) | 0.17 |
+  | Market proxy (DAX / STOXX Europe 600) | 0.14 |
+  | Blume adjustment (raw / adjusted) | 0.11 |
+
+- **Choices differ in kind.** The broader STOXX Europe 600 proxy gives a higher beta in
+  88 % of cases (mean +0.11): a systematic shift. Monthly vs. daily returns move beta up
+  for some firms and down for others (higher in 51 % of cases, mean +0.02), so no fixed
+  correction removes it. This is descriptive; no formal test is run.
+- **Ranges differ by firm**: from 0.8 pp (SAP, Allianz) to 4.9 pp (Vonovia).
+- **Why it matters**: for a growing perpetuity (g = 2 %, same cash flows), moving
+  k_e from 6.4 % to 8.5 % around the typical 7.4 % lowers the equity value by about 32 %.
+
+![Cost of equity ranges](outputs/figures/coe_ranges.png)
+
+![Beta sensitivity](outputs/figures/beta_sensitivity.png)
+
+## Approach
+
+- **Universe**: the 40 DAX constituents as of 30 Nov 2026; daily total-return prices
+  from Jan 2020 (Yahoo Finance).
+- **Specifications**: 3 return frequencies × 2 windows × 2 market proxies × raw or
+  Blume-adjusted = 24 betas per firm (480 OLS regressions on excess returns over €STR).
+  The four 2-year monthly specifications have only 24 observations and are flagged;
+  the cost of equity ranges use the other 20.
+- **Cost of equity**: `k_e = rf + β × MRP` with one rf and one MRP for all firms, so all
+  dispersion in k_e comes from beta.
+- All assumptions (dates, tickers, sources, MRP) live in [`config.yaml`](config.yaml).
+
+## Reproduce
+
+Python 3.12, managed with [uv](https://docs.astral.sh/uv/).
+
+```powershell
+uv sync
+uv run python scripts/run_pipeline.py            # reuses cached downloads in data/raw/
+uv run python scripts/run_pipeline.py --refresh  # downloads everything again
+uv run pytest
+```
+
+The pipeline downloads open data only (Yahoo Finance, Deutsche Bundesbank, ECB Data
+Portal, Damodaran) and writes every table to `outputs/tables/` and every figure to
+`outputs/figures/`. Downloaded data stays local (`data/` is git-ignored).
+
+## Repository structure
+
+```
+config.yaml          every assumption (sample, tickers, sources, MRP)
+src/coe/             data download and cleaning, returns, beta, CAPM, robustness, plots
+scripts/             check_sources.py, run_pipeline.py (one command reproduces all results)
+tests/               pytest suite
+outputs/tables/      result tables (CSV)
+outputs/figures/     charts (PNG)
+report/              research report in English and Japanese
+```
+
+## Limitations
+
+- **Survivorship bias**: today's constituents are applied backwards to 2020.
+- **One period**: 2020–2026 includes COVID-19, a sharp rise in rates and a defence rally;
+  results may differ in calmer periods.
+- **No standard errors** are compared within a specification; the ranges show the
+  effect of choices, not estimation uncertainty.
+- Daily betas can be biased downwards for less liquid stocks (non-synchronous trading).
+
+## How this was built
+
+Built with [Claude Code](https://claude.com/claude-code) as an AI pair programmer: it
+proposed the project structure, wrote most of the code, tests and charts, and explained
+each step. I wrote the core functions `simple_returns` and `estimate_beta`, made the
+design decisions and ran every Git command myself.
+
+## Details
+
+### Data
 
 Rebuild all data from scratch: `uv run python scripts/run_pipeline.py --refresh`
 (without `--refresh`, cached downloads in `data/raw/` are reused). All assumptions are in `config.yaml`.
@@ -37,9 +128,7 @@ Rebuild all data from scratch: `uv run python scripts/run_pipeline.py --refresh`
 - `EXSA.DE`: one missing day (2025-10-24, a Friday), apparently a gap in the Yahoo data; relevant for Friday-based weekly returns.
 - No rows on Xetra holidays (24/31 Dec), no days with stale prices across stocks.
 
-## Beta estimation (robustness)
-
-<!-- draft from #4, to be rewritten in #6 -->
+### Beta estimation (robustness)
 
 `uv run python scripts/run_pipeline.py` estimates every specification; all choices are in `config.yaml` (`estimation`).
 
@@ -69,9 +158,7 @@ Rebuild all data from scratch: `uv run python scripts/run_pipeline.py --refresh`
 **Caveat**
 - Daily betas can be biased downwards for less liquid stocks (non-synchronous trading): a stock that reacts to market news with a delay shows a lower same-day co-movement.
 
-## Cost of equity (CAPM)
-
-<!-- draft from #5, to be rewritten in #6 -->
+### Cost of equity (CAPM)
 
 `k_e = rf + β × MRP`, annual, for every specification and both raw and Blume-adjusted betas.
 
@@ -83,9 +170,7 @@ Rebuild all data from scratch: `uv run python scripts/run_pipeline.py --refresh`
 - `cost_of_equity.csv`: one row per ticker × frequency × window × market proxy: raw and Blume β, rf, MRP, `coe_raw`, `coe_blume`, flags.
 - `coe_dispersion.csv`: per company, k_e across all 24 specifications: min, max, range, median, std and the specifications giving the min and max.
 
-## Descriptive statistics and figures
-
-<!-- draft from #5, to be rewritten in #6 -->
+### Descriptive statistics and figures
 
 `outputs/tables/descriptive_stats.csv`: per stock and market proxy, over the full sample from its first price: total return, annualized mean (daily mean × 252) and volatility (daily std × √252) of simple returns, skewness, excess kurtosis, worst and best day, maximum drawdown (fall from the running maximum price).
 
@@ -101,7 +186,6 @@ Figures (`outputs/figures/`, PNG, dpi 200):
 | `risk_free_rates.png` | 10y Bund (CAPM rf) and €STR (excess returns) |
 | `return_vs_volatility.png` | Annualized mean return vs. volatility per stock |
 
-![Cost of equity ranges](outputs/figures/coe_ranges.png)
 
 ## Future ideas
 

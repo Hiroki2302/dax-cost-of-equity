@@ -21,13 +21,8 @@ Milestone "Week 1 — Cost of Equity":
 At the start of a session I will tell you which issue we are working on.
 Stay within that issue. Ideas outside its scope go to a "Future ideas" list in the README.
 
-## About the owner (how to work with me)
-- I can read Python and pandas, but my writing is rusty. Known gaps: slicing end-exclusivity,
-  object aliasing (`b = a` is not a copy), `shift`, `cumprod`, look-ahead bias.
-- **Explain to me in Japanese.** Code, comments, docstrings, README, commit messages, PR texts: **English**.
-- When code uses `shift`, `.copy()`, slicing, `cumprod`, `resample`, `merge`/`join` alignment,
-  add a one-line Japanese explanation in chat (not in the code) of what it does and why.
-- Keep explanations short. Ask me before making big design decisions.
+Personal working preferences (language, explanation style) are in `CLAUDE.local.md`,
+which is not committed.
 
 ## Git and GitHub: I do it myself (important)
 I am learning Git, so **I run every Git command that changes state myself**.
@@ -62,8 +57,9 @@ writes all of #5 (decided 2026-12-20).
 Claude Code may write everything else (data download, caching, resampling, loops over
 specifications, plotting, tests, packaging).
 
-Before each commit I add my own one-line comment above each function Claude wrote,
-explaining it in my words. Do not write those comments for me; remind me if missing.
+One-line comment above each function: from #5 on (decided 2026-12-20), Claude Code writes
+it for the functions it writes, in plain English (what the function does). Functions
+I wrote keep my own comments; do not rewrite them.
 
 ## Finance correctness rules
 - No look-ahead: any signal or input must use information available at that date.
@@ -101,6 +97,7 @@ dax-cost-of-equity/
 ├── scripts/            # check_sources.py, run_pipeline.py (one command reproduces all results)
 ├── notebooks/          # exploration only; final logic lives in src/
 ├── tests/
+├── report/             # research report: report_en.md and report_ja.md (Japanese by request)
 ├── outputs/figures/    # final charts used in README / LinkedIn
 └── outputs/tables/
 ```
