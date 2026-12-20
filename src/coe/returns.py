@@ -4,7 +4,21 @@ import numpy as np
 import pandas as pd
 
 # Pandas period codes per return frequency; weekly uses config `weekly_anchor`.
+DAILY_PERIOD = "D"
 MONTHLY_PERIOD = "M"
+
+
+# Return frequency codes for pandas period resampling.
+def period_code(frequency: str, weekly_anchor: str = "W-FRI") -> str:
+    """Return the pandas period code of a return frequency.
+
+    Raises:
+        ValueError: If `frequency` is not "daily", "weekly" or "monthly".
+    """
+    codes = {"daily": DAILY_PERIOD, "weekly": weekly_anchor, "monthly": MONTHLY_PERIOD}
+    if frequency not in codes:
+        raise ValueError(f"Unknown frequency: {frequency!r}")
+    return codes[frequency]
 
 
 def simple_returns(prices: pd.DataFrame) -> pd.DataFrame:
@@ -52,15 +66,12 @@ def period_end_dates(
     """
     if frequency == "daily":
         return calendar
-    codes = {"weekly": weekly_anchor, "monthly": MONTHLY_PERIOD}
-    if frequency not in codes:
-        raise ValueError(f"Unknown frequency: {frequency!r}")
-    periods = calendar.to_period(codes[frequency])
+    periods = calendar.to_period(period_code(frequency, weekly_anchor))
     last_days = calendar.to_series().groupby(periods).max()
     return pd.DatetimeIndex(last_days.to_numpy(), name=calendar.name)
 
 
-# return the last trading day of each period.
+# return the last price of each period.
 def period_end_prices(
     prices: pd.DataFrame, frequency: str, weekly_anchor: str = "W-FRI"
 ) -> pd.DataFrame:

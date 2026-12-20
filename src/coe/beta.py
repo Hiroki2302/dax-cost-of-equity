@@ -55,3 +55,15 @@ def estimate_beta(stock_excess: pd.Series, market_excess: pd.Series) -> dict[str
         "r_squared": r_squared,
         "n_obs": int(n_obs)
     }
+
+
+# Blume (1971) adjustment to shrink beta towards 1.0.
+def blume_adjust(beta: float, w_raw: float = 0.67, w_prior: float = 0.33) -> float:
+    """Shrink a raw beta towards 1 (Blume 1971 adjustment).
+
+    Formula:
+        adjusted_beta = w_raw * raw_beta + w_prior * 1.0
+
+    Works element-wise for a pandas Series; NaN stays NaN.
+    """
+    return w_raw * beta + w_prior * 1.0
