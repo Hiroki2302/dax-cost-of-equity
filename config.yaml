@@ -138,6 +138,13 @@ estimation:
     daily: 252
     weekly: 52
     monthly: 12
+  # Results with fewer observations are kept but flagged `low_n_obs`.
+  # Monthly 36 is a common practitioner minimum, so monthly + 2y (~24) is
+  # always flagged. Daily 250 and weekly 52 correspond to about one year.
+  min_obs:
+    daily: 250
+    weekly: 52
+    monthly: 36
   blume:                   # adjusted beta = w_raw * raw_beta + w_prior * 1.0
     w_raw: 0.67
     w_prior: 0.33
