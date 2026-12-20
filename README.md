@@ -13,7 +13,7 @@ Rebuild all data from scratch: `uv run python scripts/run_pipeline.py --refresh`
 - Source: Yahoo Finance via `yfinance`, daily adjusted closes (dividends and splits).
 - Why adjusted: the DAX (`^GDAXI`) is a performance (total return) index, so stock returns must include dividends too.
 - Broad European proxy: iShares STOXX Europe 600 ETF (`EXSA.DE`), adjusted close ≈ total return.
-- Sample: 2020-01-02 to 2026-10-30 (fixed end date), 1741 Xetra trading days.
+- Sample: 2020-01-02 to 2026-11-30 (fixed end date), 1762 Xetra trading days.
 - Calendar: dates with a `^GDAXI` value; all series are reindexed to it.
 - Missing prices are kept as NaN (no forward fill: a filled price creates an artificial zero return and biases beta towards zero).
 
@@ -27,12 +27,12 @@ Rebuild all data from scratch: `uv run python scripts/run_pipeline.py --refresh`
 - Rates were negative in 2020–2022 (€STR min −0.59 %, Bund 10y min −0.85 %); these are actual values.
 
 **Universe and survivorship bias**
-- DAX 40 constituents as of 2026-10-30 (list and sources in `config.yaml`).
+- DAX 40 constituents as of 2026-11-30 (list and sources in `config.yaml`); the December 2026 review takes effect on 2026-12-21, after the sample end.
 - Limitation: today's constituents are applied backwards. Firms that left the DAX (e.g. Porsche SE, June 2026) are excluded, firms that joined later (e.g. HOCHTIEF, June 2026) are included for the full period → survivorship bias.
 
 **Data quality** (`outputs/tables/data_quality.csv`)
 - 38 of 40 stocks, `^GDAXI`, €STR and Bund 10y: complete, no missing days.
-- `DTG.DE` (Daimler Truck): listed 2021-12-10 → 4.9 years of data, less than the 5-year window.
+- `DTG.DE` (Daimler Truck): listed 2021-12-10 → just under 5 years of data, less than the 5-year window.
 - `ENR.DE` (Siemens Energy): listed 2020-09 → NaN before, but enough for the 5-year window.
 - `EXSA.DE`: one missing day (2025-10-24, a Friday), apparently a gap in the Yahoo data; relevant for Friday-based weekly returns.
 - No rows on Xetra holidays (24/31 Dec), no days with stale prices across stocks.
@@ -45,7 +45,7 @@ Rebuild all data from scratch: `uv run python scripts/run_pipeline.py --refresh`
 
 **Specifications** (40 stocks × 12 = 480 regressions, each reported raw and Blume-adjusted)
 - Return frequency: daily, weekly, monthly.
-- Window: 2 and 5 years, ending 2026-10-30.
+- Window: 2 and 5 years, ending at each frequency's last complete period on or before 2026-11-30: daily and monthly on 2026-11-30, weekly on Friday 2026-11-27 (the week of Monday 2026-11-30 is incomplete).
 - Market proxy: DAX (`^GDAXI`) and STOXX Europe 600 ETF (`EXSA.DE`).
 - Adjustment: raw OLS beta and Blume-adjusted beta `0.67 × raw + 0.33 × 1`.
 
@@ -59,7 +59,7 @@ Rebuild all data from scratch: `uv run python scripts/run_pipeline.py --refresh`
 
 **Flags** (results are kept, not dropped)
 - `low_n_obs`: fewer observations than `min_obs` (daily 250, weekly 52, monthly 36). Every monthly 2-year estimate (24 obs) is flagged.
-- `full_window = False`: the stock has no price at the window start. Only `DTG.DE` in the 5-year windows (listed 2021-12-10, about 4.9 years of data).
+- `full_window = False`: the stock has no price at the window start. Only `DTG.DE` in the 5-year windows (listed 2021-12-10, just under 5 years of data).
 
 **Outputs** (`outputs/tables/`)
 - `beta_estimates.csv`: one row per ticker × frequency × window × market proxy: α, raw and Blume β, R², `n_obs`, flags.

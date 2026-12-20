@@ -2,12 +2,14 @@
 # Values marked TODO are placeholders to be finalized in the issue noted.
 
 # --- Sample period --------------------------------------------------------
-# Fixed end date for reproducibility. The 5y window ending 2026-10-30 starts
-# 2021-10-30; starting in 2020 leaves room for the first monthly return.
+# Fixed end date for reproducibility. Each return frequency ends at its last
+# complete period on or before `end`: daily and monthly on 2026-11-30, weekly on
+# Friday 2026-11-27 (the week of Monday 2026-11-30 is incomplete). The 5y windows
+# start around 2021-11-30; starting in 2020 leaves room for the first return.
 # EUR short-term rate (ESTR) starts 2019-10-01, so data before 2020 is not needed.
 dates:
   start: "2020-01-01"      # first date downloaded (inclusive)
-  end: "2026-10-30"        # last trading day of October 2026 (inclusive)
+  end: "2026-11-30"        # last trading day of November 2026 (inclusive)
 
 # --- Data storage ---------------------------------------------------------
 data:
@@ -21,12 +23,14 @@ data:
 # performance index.
 stocks:
   price_type: "adjusted"   # adjusted close incl. dividends and splits
-  # DAX 40 constituents as of 2026-10-30 (Yahoo Finance symbol: name).
+  # DAX 40 constituents as of 2026-11-30 (Yahoo Finance symbol: name).
   # Base: Wikipedia "DAX" components table as of 2025-09-22, updated with the
   # STOXX / Deutsche Boerse review announcements:
   #   Dec 2025, Mar 2026: no DAX changes
   #   Jun 2026 (effective 2026-06-22): HOCHTIEF (HOT.DE) added, Porsche SE (PAH3.DE) removed
   #   Sep 2026 (effective 2026-09-21): no DAX changes
+  #   No unscheduled DAX changes up to 2026-11-30 (Oct 2026 ones: MDAX/SDAX only);
+  #   the Dec 2026 review takes effect 2026-12-21, after the sample end.
   # Porsche AG (P911.DE) left the DAX before 2025-09-22 and is not included.
   # Airbus uses the Xetra listing (AIR.DE) to keep EUR and the Xetra calendar.
   tickers:
