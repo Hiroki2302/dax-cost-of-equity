@@ -102,6 +102,7 @@ dax-cost-of-equity/
 ├── scripts/            # check_sources.py, run_pipeline.py (one command reproduces all results)
 ├── notebooks/          # exploration only; final logic lives in src/
 ├── tests/
+├── report/             # research report: report_en.md and report_ja.md (Japanese by request)
 ├── outputs/figures/    # final charts used in README / LinkedIn
 └── outputs/tables/
 ```
